@@ -30,8 +30,11 @@ def _sf(home: fmodel.Team, away: fmodel.Team, d: date) -> fmodel.ScheduledFixtur
 def _club(name: str) -> fmodel.Club:
     return fmodel.Club(
         name=name,
-        home_venue_name=f"{name} Hall",
-        home_venue_address=f"1 {name} Road",
+        home_venue=fmodel.Venue(
+            id=f"{reportdata.slugify(name)}-hall",
+            name=f"{name} Hall",
+            address=f"1 {name} Road",
+        ),
         home_start_time="19:30",
         home_time_limit="75+15",
     )

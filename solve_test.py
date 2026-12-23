@@ -31,17 +31,22 @@ _D2 = (date.today() + timedelta(days=428)).isoformat()
 _D3 = (date.today() + timedelta(days=414)).isoformat()
 
 _MINIMAL_SPEC = f"""
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Albany Road, London
+  hackney-community-centre:
+    name: Hackney Community Centre
+    address: 2 Hackney Road, London
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Albany Road, London
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: "75+15"
   hackney:
     name: Hackney
-    home_venue_name: Hackney Community Centre
-    home_venue_address: 2 Hackney Road, London
+    home_venue: hackney-community-centre
     home_start_time: "19:00"
     home_time_limit: "60+15"
 

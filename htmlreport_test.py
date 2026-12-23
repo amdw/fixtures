@@ -23,6 +23,7 @@ from pathlib import Path
 import fixturespec
 import fmodel
 import htmlreport
+import reportdata
 
 
 def _sf(home: fmodel.Team, away: fmodel.Team, d: date) -> fmodel.ScheduledFixture:
@@ -74,8 +75,9 @@ def _club(
 ) -> fmodel.Club:
     return fmodel.Club(
         name=name,
-        home_venue_name=venue,
-        home_venue_address=address,
+        home_venue=fmodel.Venue(
+            id=reportdata.slugify(venue), name=venue, address=address
+        ),
         home_start_time=start,
         home_time_limit=limit,
     )

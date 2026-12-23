@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://amdw.github.io/fixtures/spec-schema.json",
   "title": "Fixture specification",
-  "description": "Describes the clubs, teams, divisions and constraints for a season, for input to the constraint solver (solve.py). This schema documents the format; it is not itself consulted by the solver -- fixturespec.py parses and validates spec files independently, with its own error messages.",
+  "description": "Describes the venues, clubs, teams, divisions and constraints for a season, for input to the constraint solver (solve.py). This schema documents the format; it is not itself consulted by the solver -- fixturespec.py parses and validates spec files independently, with its own error messages.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["clubs", "teams", "divisions", "club_constraints"],
+  "required": ["venues", "clubs", "teams", "divisions", "club_constraints"],
   "properties": {
     "name": {
       "type": "string",
@@ -25,6 +25,12 @@
     "latest_internal_match_date": {
       "$ref": "#/$defs/date",
       "description": "Latest date allowed for a fixture between two teams of the same club (e.g. Hendon 1 v Hendon 2) -- useful for requiring 'derby' matches to be settled earlier in the season than the rest of the fixture list. Has no effect on fixtures between teams from different clubs. If omitted, no such cutoff is applied. Any 'fixed_fixtures' entry between two teams of the same club must not be dated after it."
+    },
+    "venues": {
+      "type": "object",
+      "description": "Every venue in the season, keyed by venue ID (a stable key referenced from each club's 'home_venue'). Clubs that share a venue refer to the same entry.",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/venue" }
     },
     "clubs": {
       "type": "object",
@@ -120,13 +126,27 @@
       "format": "date",
       "description": "Plain ISO8601 date (yyyy-mm-dd), quoted or unquoted in YAML."
     },
+    "venue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "address"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Shown in every match table for matches played at this venue."
+        },
+        "address": {
+          "type": "string",
+          "description": "Shown on club pages, in the venues lists and in the CSV exports, but not in the HTML match tables."
+        }
+      }
+    },
     "club": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "name",
-        "home_venue_name",
-        "home_venue_address",
+        "home_venue",
         "home_start_time",
         "home_time_limit"
       ],
@@ -135,13 +155,9 @@
           "type": "string",
           "description": "Display name, used wherever the club is shown in reports."
         },
-        "home_venue_name": {
+        "home_venue": {
           "type": "string",
-          "description": "Shown in every match table for this club's home matches."
-        },
-        "home_venue_address": {
-          "type": "string",
-          "description": "Shown only on the club and venues pages, not in match tables."
+          "description": "ID of the venue (from 'venues') where this club plays its home matches."
         },
         "home_start_time": {
           "type": "string",

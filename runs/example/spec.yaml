@@ -3,77 +3,102 @@ name: "2025-26 Season"
 # This is a static reference example, not a live season: it carries no
 # season-start block, so its (long past) home dates schedule freely. Re-solving
 # it needs "solve.py --allow-past-matches", since the schedule lands in the past.
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Albany Sports Hall Road, London
+  ealing-sports-hall:
+    name: Ealing Sports Hall
+    address: 1 Ealing Sports Hall Road, London
+  hackney-sports-hall:
+    name: Hackney Sports Hall
+    address: 1 Hackney Sports Hall Road, London
+  hammersmith-sports-hall:
+    name: Hammersmith Sports Hall
+    address: 1 Hammersmith Sports Hall Road, London
+  harrow-sports-hall:
+    name: Harrow Sports Hall
+    address: 1 Harrow Sports Hall Road, London
+  hendon-sports-hall:
+    name: Hendon Sports Hall
+    address: 1 Hendon Sports Hall Road, London
+  kings-head-sports-hall:
+    name: Kings Head Sports Hall
+    address: 1 Kings Head Sports Hall Road, London
+  metropolitan-sports-hall:
+    name: Metropolitan Sports Hall
+    address: 1 Metropolitan Sports Hall Road, London
+  muswell-hill-sports-hall:
+    name: Muswell Hill Sports Hall
+    address: 1 Muswell Hill Sports Hall Road, London
+  potters-bar-sports-hall:
+    name: Potters Bar Sports Hall
+    address: 1 Potters Bar Sports Hall Road, London
+  west-london-sports-hall:
+    name: West London Sports Hall
+    address: 1 West London Sports Hall Road, London
+  willesden-brent-sports-hall:
+    name: Willesden & Brent Sports Hall
+    address: 1 Willesden & Brent Sports Hall Road, London
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Albany Sports Hall Road, London
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   ealing:
     name: Ealing
-    home_venue_name: Ealing Sports Hall
-    home_venue_address: 1 Ealing Sports Hall Road, London
+    home_venue: ealing-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   hackney:
     name: Hackney
-    home_venue_name: Hackney Sports Hall
-    home_venue_address: 1 Hackney Sports Hall Road, London
+    home_venue: hackney-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   hammersmith:
     name: Hammersmith
-    home_venue_name: Hammersmith Sports Hall
-    home_venue_address: 1 Hammersmith Sports Hall Road, London
+    home_venue: hammersmith-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   harrow:
     name: Harrow
-    home_venue_name: Harrow Sports Hall
-    home_venue_address: 1 Harrow Sports Hall Road, London
+    home_venue: harrow-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   hendon:
     name: Hendon
-    home_venue_name: Hendon Sports Hall
-    home_venue_address: 1 Hendon Sports Hall Road, London
+    home_venue: hendon-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   kings-head:
     name: Kings Head
-    home_venue_name: Kings Head Sports Hall
-    home_venue_address: 1 Kings Head Sports Hall Road, London
+    home_venue: kings-head-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   metropolitan:
     name: Metropolitan
-    home_venue_name: Metropolitan Sports Hall
-    home_venue_address: 1 Metropolitan Sports Hall Road, London
+    home_venue: metropolitan-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   muswell-hill:
     name: Muswell Hill
-    home_venue_name: Muswell Hill Sports Hall
-    home_venue_address: 1 Muswell Hill Sports Hall Road, London
+    home_venue: muswell-hill-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   potters-bar:
     name: Potters Bar
-    home_venue_name: Potters Bar Sports Hall
-    home_venue_address: 1 Potters Bar Sports Hall Road, London
+    home_venue: potters-bar-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   west-london:
     name: West London
-    home_venue_name: West London Sports Hall
-    home_venue_address: 1 West London Sports Hall Road, London
+    home_venue: west-london-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
   willesden-brent:
     name: Willesden & Brent
-    home_venue_name: Willesden & Brent Sports Hall
-    home_venue_address: 1 Willesden & Brent Sports Hall Road, London
+    home_venue: willesden-brent-sports-hall
     home_start_time: "19:30"
     home_time_limit: 75+15
 teams:

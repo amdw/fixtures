@@ -188,9 +188,7 @@ def _at_club_venue(home_team: fmodel.Team, club_id: str | None) -> bool:
     This goes by home club, not venue: a match hosted by another club that
     happens to share this club's venue is not marked. That keeps the marking
     consistent with the club page's home/away date summary (see
-    reportdata.club_date_counts). Venues have no identity of their own in the
-    spec yet (only a per-club name); once they do (see issue #109), consider
-    marking by venue instead."""
+    reportdata.club_date_counts)."""
     return club_id is not None and home_team.club == club_id
 
 
@@ -250,7 +248,7 @@ def _rows_with_division(
                     str(sf.fixture.home_team.division),
                     reportdata.team_name(sf.fixture.home_team, clubs),
                     reportdata.team_name(sf.fixture.away_team, clubs),
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                 ],
@@ -272,7 +270,7 @@ def _rows(
                     _fmt_date(sf.date),
                     reportdata.team_name(sf.fixture.home_team, clubs),
                     reportdata.team_name(sf.fixture.away_team, clubs),
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                 ]
@@ -302,7 +300,7 @@ def _team_rows(
                     _fmt_date(sf.date),
                     reportdata.team_name(opponent, clubs),
                     "Home" if is_home else "Away",
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                     _days_since_previous(prev_date, sf.date),
@@ -329,7 +327,7 @@ def _excluded_rows_with_division(
                     str(f.home_team.division),
                     reportdata.team_name(f.home_team, clubs),
                     reportdata.team_name(f.away_team, clubs),
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                 ],
@@ -351,7 +349,7 @@ def _excluded_rows(
                     "TBC",
                     reportdata.team_name(f.home_team, clubs),
                     reportdata.team_name(f.away_team, clubs),
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                 ]
@@ -381,7 +379,7 @@ def _excluded_team_rows(
                     "TBC",
                     reportdata.team_name(opponent, clubs),
                     "Home" if is_home else "Away",
-                    home_club.home_venue_name,
+                    home_club.home_venue.name,
                     home_club.home_start_time,
                     home_club.home_time_limit,
                     "",
@@ -421,8 +419,8 @@ def _csv_link(filename: str, label: str) -> str:
 
 def _venue_header(club: fmodel.Club) -> str:
     return (
-        f'<p class="venue"><strong>{html.escape(club.home_venue_name)}</strong><br>\n'
-        f"{html.escape(club.home_venue_address)}</p>\n"
+        f'<p class="venue"><strong>{html.escape(club.home_venue.name)}</strong><br>\n'
+        f"{html.escape(club.home_venue.address)}</p>\n"
     )
 
 
@@ -435,7 +433,7 @@ def _home_venue_key(club: fmodel.Club) -> str:
     other club's home matches marked."""
     return (
         f'<p class="home-venue-key">{_HOME_ICON} marks matches hosted by '
-        f"{html.escape(club.name)} at {html.escape(club.home_venue_name)}</p>\n"
+        f"{html.escape(club.name)} at {html.escape(club.home_venue.name)}</p>\n"
     )
 
 
@@ -458,8 +456,8 @@ def _venues_section(club_ids: Collection[str], clubs: Mapping[str, fmodel.Club])
         return ""
     items = "".join(
         f"<li><strong>{html.escape(clubs[cid].name)}</strong>: "
-        f"{html.escape(clubs[cid].home_venue_name)}, "
-        f"{html.escape(clubs[cid].home_venue_address)}</li>\n"
+        f"{html.escape(clubs[cid].home_venue.name)}, "
+        f"{html.escape(clubs[cid].home_venue.address)}</li>\n"
         for cid in sorted(club_ids, key=lambda cid: clubs[cid].name)
     )
     return f'<h2>Venues</h2>\n<ul class="venues">\n{items}</ul>\n'
