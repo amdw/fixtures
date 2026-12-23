@@ -80,6 +80,21 @@ breakdown. Two uses:
   `spec_checksum` in the solution that doesn't match the given spec is reported
   as a note, not as non-compliance.
 
+After editing a spec in a way that leaves its committed schedule standing (a
+comment, say, or a change of spec format), run this to clear the resulting
+checksum mismatch warnings without re-solving:
+
+```bash
+python validate.py --update-checksum runs/example/spec.yaml runs/example/solution.yaml
+```
+
+It validates as usual and then, only if the outcome is the expected one (see
+`expected_invalid_reason` below), records the spec's current checksum in the
+solution, leaving the rest of the file alone. The recorded `spec_checksum`
+therefore identifies the spec version the solution was solved from or last
+validated against. With this option the exit code is 0 if the checksum is now up
+to date and 1 if the update was refused.
+
 A solution can carry an `expected_invalid_reason` string, hand-written into its
 `solution.yaml`, for a schedule that's being deliberately kept even though it
 doesn't currently comply -- e.g. one kept for reference after a constraint was

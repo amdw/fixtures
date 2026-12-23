@@ -1398,7 +1398,8 @@ def spec_checksum(spec_path: str | Path) -> str:
     and report.py recomputes it from the spec it's handed and warns on a
     mismatch. Being a hash of the file's bytes, it changes if the spec is merely
     reformatted -- so a mismatch means "re-check this pairing", not necessarily
-    "the schedule is wrong".
+    "the schedule is wrong". validate.py --update-checksum does that re-check and,
+    if it passes, records the current spec's checksum in the solution.
     """
     digest = hashlib.new(_CHECKSUM_ALGORITHM, Path(spec_path).read_bytes()).hexdigest()
     return f"{_CHECKSUM_ALGORITHM}:{digest}"

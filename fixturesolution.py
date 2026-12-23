@@ -22,7 +22,9 @@ Each fixture is identified by its home and away teams' stable spec team ID
 (the same IDs used by fixed_fixtures/exclude_fixtures in the spec file, e.g.
 "albany-1"), so a solution.yaml only makes sense alongside the spec it was
 solved from. To make that pairing checkable, the file also records a
-"spec_checksum" of the spec's bytes (see fixturespec.spec_checksum()).
+"spec_checksum" of the spec's bytes (see fixturespec.spec_checksum()): the spec
+it was solved from or, if the spec has been edited since, the version it was last
+validated against (see validate.py --update-checksum).
 
 A solution can also carry an "expected_invalid_reason" string: a hand-written
 note that this particular solution is deliberately being kept even though it no
@@ -37,6 +39,7 @@ between the two.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from datetime import date
 from pathlib import Path
@@ -139,6 +142,21 @@ def save_solution(
             "solve": result.solve_stats,
         }
     path.write_text(yaml.dump(document, Dumper=_NoAliasDumper, sort_keys=False))
+
+
+def update_spec_checksum(path: Path, checksum: str) -> None:
+    """Set the spec_checksum recorded in the solution file at path, adding one if
+    there is none.
+
+    This edits that one line rather than loading and re-saving the document, so
+    everything else, hand-written comments included, is left exactly as it was.
+    """
+    text = path.read_text()
+    line = f"spec_checksum: {checksum}"
+    updated, count = re.subn(r"^spec_checksum:.*$", line, text, flags=re.MULTILINE)
+    if not count:
+        updated = f"{text.rstrip()}\n{line}\n"
+    path.write_text(updated)
 
 
 _REQUIRED_FIXTURE_FIELDS = {"home", "away", "date"}

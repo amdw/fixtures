@@ -53,16 +53,18 @@ logger = logging.getLogger(__name__)
 def _check_spec_checksum(spec_path: Path, result: fmodel.SolveResult) -> None:
     """Warn if the solution records a spec checksum that doesn't match the spec
     we've been handed -- i.e. this report is being built from a different (or
-    reformatted) spec than the one the schedule was solved from."""
+    since edited) spec than the one the schedule was solved from or last validated
+    against."""
     recorded = result.spec_checksum
     if not recorded:
         return
     actual = fixturespec.spec_checksum(spec_path)
     if actual != recorded:
         logger.warning(
-            "Spec checksum mismatch: the solution was solved from a spec hashing "
-            "to %s, but %s hashes to %s -- this report may not match the spec the "
-            "schedule was solved from.",
+            "Spec checksum mismatch: the solution records a spec hashing to %s, but "
+            "%s hashes to %s -- this report may not match the spec the schedule was "
+            "solved from. If the spec was edited on purpose, run validate.py with "
+            "--update-checksum to re-check the solution and record the new checksum.",
             recorded,
             spec_path,
             actual,

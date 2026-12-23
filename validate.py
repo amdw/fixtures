@@ -15,7 +15,7 @@
 """Check whether a solution.yaml complies with a spec.yaml.
 
 Usage:
-    python validate.py <spec.yaml> <solution.yaml>
+    python validate.py [--update-checksum] <spec.yaml> <solution.yaml>
 
 Loads the spec and the solution and reports whether the solution is a valid
 solved schedule for that spec: exactly the required fixtures of every division,
@@ -34,6 +34,13 @@ The two intended uses:
   tool at a spec other than the one the solution was solved from is expected and
   supported; a spec_checksum recorded in the solution that doesn't match the
   given spec is reported for information only and is not itself non-compliance.
+
+With --update-checksum, a solution whose outcome is the expected one (see below)
+also has its recorded spec_checksum set to the given spec's; nothing else in the
+file changes. This is for a spec edited in ways that leave its committed schedule
+standing, such as a comment or a change of format. If the outcome is not the
+expected one, the file is left alone. The exit code then says whether the
+checksum is now up to date, rather than whether the solution complies.
 
 The check is built on the same model fmodel.solve() uses (see
 fmodel.check_schedule): it pins each candidate fixture/date variable to the
@@ -86,8 +93,8 @@ class ValidationReport:
 
 def _checksum_note(spec_path: Path, result: fmodel.SolveResult) -> str | None:
     """A note if the solution records a spec checksum that isn't the given spec's
-    -- meaning it's being validated against a different (or reformatted) spec than
-    it was solved from. That's a supported thing to do on purpose, so it's a note,
+    -- meaning it's being validated against a different (or since edited) spec than
+    it was solved from or last validated against. That's a supported thing to do on purpose, so it's a note,
     not a problem."""
     recorded = result.spec_checksum
     if not recorded:
@@ -97,7 +104,7 @@ def _checksum_note(spec_path: Path, result: fmodel.SolveResult) -> str | None:
         return None
     return (
         f"solution records spec_checksum {recorded}, but {spec_path} hashes to "
-        f"{actual} -- validating against a different spec than it was solved from"
+        f"{actual} -- validating against a different spec than the recorded one"
     )
 
 
@@ -115,6 +122,20 @@ def validate(spec_path: Path, solution_path: Path) -> ValidationReport:
     )
 
 
+def update_checksum(
+    spec_path: Path, solution_path: Path, report: ValidationReport
+) -> bool:
+    """Record spec_path's checksum in the solution, given the report of validating
+    the one against the other. Refuses, returning False, if the outcome wasn't the
+    expected one: the checksum would then vouch for a pairing nobody has accepted."""
+    if not report.matches_expectation:
+        return False
+    fixturesolution.update_spec_checksum(
+        solution_path, fixturespec.spec_checksum(spec_path)
+    )
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -122,6 +143,12 @@ def main() -> None:
     )
     parser.add_argument(
         "solution", type=Path, help="Path to the solution.yaml to check"
+    )
+    parser.add_argument(
+        "--update-checksum",
+        action="store_true",
+        help="If the outcome is the expected one, record the spec's current checksum "
+        "in the solution",
     )
     args = parser.parse_args()
 
@@ -145,12 +172,20 @@ def main() -> None:
 
     if report.ok:
         print(f"{args.solution} complies with {args.spec}")
-        sys.exit(0)
+    else:
+        print(f"{args.solution} does NOT comply with {args.spec}:")
+        for problem in report.problems:
+            print(f"- {problem}")
 
-    print(f"{args.solution} does NOT comply with {args.spec}:")
-    for problem in report.problems:
-        print(f"- {problem}")
-    sys.exit(1)
+    if args.update_checksum:
+        updated = update_checksum(args.spec, args.solution, report)
+        print(
+            f"Recorded the checksum of {args.spec} in {args.solution}"
+            if updated
+            else "Checksum not updated: the outcome is not the expected one"
+        )
+        sys.exit(0 if updated else 1)
+    sys.exit(0 if report.ok else 1)
 
 
 if __name__ == "__main__":
