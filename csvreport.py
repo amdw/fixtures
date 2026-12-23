@@ -110,8 +110,8 @@ def _venue_columns(
 ) -> list[str]:
     home_club = clubs[fixture.home_team.club]
     return [
-        home_club.home_venue_name,
-        home_club.home_venue_address,
+        home_club.home_venue.name,
+        home_club.home_venue.address,
         home_club.home_start_time,
         home_club.home_time_limit,
     ]

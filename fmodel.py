@@ -102,12 +102,25 @@ ClubT = str
 
 
 @dataclasses.dataclass(frozen=True)
+class Venue:
+    """Reporting metadata for a venue, which several clubs may share. Not used by
+    the solver itself.
+
+    `id` is the venue's key in the spec's 'venues' section: it is what identifies a
+    venue, as names need not be unique.
+    """
+
+    id: str
+    name: str
+    address: str
+
+
+@dataclasses.dataclass(frozen=True)
 class Club:
     """Reporting metadata for a club. Not used by the solver itself."""
 
     name: str
-    home_venue_name: str
-    home_venue_address: str
+    home_venue: Venue
     home_start_time: str
     home_time_limit: str  # chess time control, e.g. "75+15" for 75 min + 15 sec/move
 

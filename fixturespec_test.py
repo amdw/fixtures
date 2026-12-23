@@ -66,17 +66,22 @@ def _cap_overrides(cap: fmodel.Cap | None) -> Mapping[date, int | None]:
 # The spec no longer carries any implicit earliest-date cutoff, so the fixed 2025
 # home dates below stay usable however far into the future the tests run.
 _BOILERPLATE = """
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Albany Road, London
+  hackney-community-centre:
+    name: Hackney Community Centre
+    address: 2 Hackney Road, London
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Albany Road, London
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: "75+15"
   hackney:
     name: Hackney
-    home_venue_name: Hackney Community Centre
-    home_venue_address: 2 Hackney Road, London
+    home_venue: hackney-community-centre
     home_start_time: "19:00"
     home_time_limit: "60+15"
 
@@ -127,17 +132,22 @@ _MINIMAL_SPEC = (
 # A three-team spec (two Albany teams plus Hackney) for exclude_fixtures tests, which
 # need a division where excluding one team/club still leaves other fixtures behind.
 _THREE_TEAM_SPEC = """
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Albany Road, London
+  hackney-community-centre:
+    name: Hackney Community Centre
+    address: 2 Hackney Road, London
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Albany Road, London
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: "75+15"
   hackney:
     name: Hackney
-    home_venue_name: Hackney Community Centre
-    home_venue_address: 2 Hackney Road, London
+    home_venue: hackney-community-centre
     home_start_time: "19:00"
     home_time_limit: "60+15"
 
@@ -187,8 +197,11 @@ class TestLoadSpec(unittest.TestCase):
             spec.clubs["albany"],
             fmodel.Club(
                 name="Albany",
-                home_venue_name="Albany Sports Hall",
-                home_venue_address="1 Albany Road, London",
+                home_venue=fmodel.Venue(
+                    id="albany-sports-hall",
+                    name="Albany Sports Hall",
+                    address="1 Albany Road, London",
+                ),
                 home_start_time="19:30",
                 home_time_limit="75+15",
             ),
@@ -1037,18 +1050,68 @@ class TestLoadSpec(unittest.TestCase):
         with self.assertRaisesRegex(fixturespec.SpecError, "not supported"):
             fixturespec.load_spec(path)
 
+    def test_clubs_can_share_a_venue(self) -> None:
+        path = self._write(
+            _MINIMAL_SPEC.replace(
+                "home_venue: hackney-community-centre", "home_venue: albany-sports-hall"
+            )
+        )
+        clubs = fixturespec.load_spec(path).clubs
+        self.assertEqual(clubs["hackney"].home_venue.id, "albany-sports-hall")
+        self.assertEqual(clubs["hackney"].home_venue, clubs["albany"].home_venue)
+
+    def test_missing_venues(self) -> None:
+        path = self._write("clubs: {}\nteams: {}\ndivisions: {}\n")
+        with self.assertRaisesRegex(fixturespec.SpecError, "'venues'"):
+            fixturespec.load_spec(path)
+
+    def test_venue_missing_field(self) -> None:
+        path = self._write(
+            _MINIMAL_SPEC.replace("    address: 1 Albany Road, London\n", "")
+        )
+        with self.assertRaisesRegex(
+            fixturespec.SpecError, "albany-sports-hall.*missing.*address"
+        ):
+            fixturespec.load_spec(path)
+
+    def test_venue_unsupported_field(self) -> None:
+        path = self._write(
+            _MINIMAL_SPEC.replace(
+                "    address: 1 Albany Road, London\n",
+                "    address: 1 Albany Road, London\n    capacity: 3\n",
+            )
+        )
+        with self.assertRaisesRegex(fixturespec.SpecError, "unsupported.*capacity"):
+            fixturespec.load_spec(path)
+
+    def test_club_references_unknown_venue(self) -> None:
+        path = self._write(
+            _MINIMAL_SPEC.replace(
+                "home_venue: albany-sports-hall", "home_venue: nowhere"
+            )
+        )
+        with self.assertRaisesRegex(
+            fixturespec.SpecError, "'albany'.*unknown venue 'nowhere'"
+        ):
+            fixturespec.load_spec(path)
+
     def test_missing_clubs(self) -> None:
-        path = self._write("teams: {}\ndivisions: {}\n")
+        path = self._write(
+            "venues: {x: {name: x, address: x}}\nteams: {}\ndivisions: {}\n"
+        )
         with self.assertRaisesRegex(fixturespec.SpecError, "clubs"):
             fixturespec.load_spec(path)
 
     def test_club_missing_field(self) -> None:
         path = self._write("""
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Albany Road, London
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Albany Road, London
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
 teams: {}
 divisions: {}
@@ -1058,11 +1121,14 @@ divisions: {}
 
     def test_missing_teams(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 """)
@@ -1071,11 +1137,14 @@ clubs:
 
     def test_team_references_unknown_club(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1092,11 +1161,14 @@ divisions:
 
     def test_duplicate_club_index(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1116,11 +1188,14 @@ divisions:
 
     def test_missing_divisions_section(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1133,11 +1208,14 @@ teams:
 
     def test_team_missing_from_divisions(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1157,11 +1235,14 @@ divisions:
 
     def test_division_key_not_an_integer(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1178,11 +1259,14 @@ divisions:
 
     def test_team_listed_in_two_divisions(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1201,11 +1285,14 @@ divisions:
             fixturespec.load_spec(path)
 
     _SCHEME_SPEC_HEAD = """
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1285,11 +1372,14 @@ divisions:
         # teams: lists albany-2 before albany-1; the divisions list is the Berger
         # draw order and must win, so parameters.teams reflects the divisions list.
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1324,11 +1414,14 @@ club_constraints:
 
     def test_invalid_date_string(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1348,11 +1441,14 @@ club_constraints:
 
     def test_duplicate_date_in_home_dates_rejected(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1372,11 +1468,14 @@ club_constraints:
 
     def test_duplicate_date_in_match_count_limits_dates_rejected(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -1399,11 +1498,14 @@ club_constraints:
 
     def test_unsupported_club_constraint_field(self) -> None:
         path = self._write("""
+venues:
+  x:
+    name: x
+    address: x
 clubs:
   albany:
     name: Albany
-    home_venue_name: x
-    home_venue_address: x
+    home_venue: x
     home_start_time: "19:30"
     home_time_limit: "75+15"
 teams:
@@ -2965,7 +3067,7 @@ class TestLoadTeamIds(unittest.TestCase):
         )
 
     def test_does_not_require_divisions_or_club_constraints(self) -> None:
-        """Unlike load_spec(), only 'clubs' and 'teams' need to be valid."""
+        """Unlike load_spec(), only 'venues', 'clubs' and 'teams' need to be valid."""
         path = self._write(_BOILERPLATE)  # no club_constraints, no divisions issues
         self.assertEqual(
             fixturespec.load_team_ids(path),
@@ -2974,11 +3076,11 @@ class TestLoadTeamIds(unittest.TestCase):
 
     def test_unknown_club_still_rejected(self) -> None:
         path = self._write(
+            "venues:\n  x:\n    name: x\n    address: x\n"
             "clubs:\n"
             "  hackney:\n"
             "    name: Hackney\n"
-            "    home_venue_name: x\n"
-            "    home_venue_address: x\n"
+            "    home_venue: x\n"
             "    home_start_time: '19:00'\n"
             "    home_time_limit: '60+15'\n"
             "teams:\n  albany-1:\n    club: albany\n    index: 1\n"

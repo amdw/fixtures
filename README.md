@@ -22,9 +22,9 @@ contexts, since the venv already exists once `uv sync --dev` has been run.
 
 ## New run setup
 
-Describe the clubs, teams, divisions and constraints in a YAML specification
-file named `spec.yaml`, placed inside the run folder you want it published
-under (e.g. `runs/2025-26-season/spec.yaml`), then solve it:
+Describe the venues, clubs, teams, divisions and constraints in a YAML
+specification file named `spec.yaml`, placed inside the run folder you want it
+published under (e.g. `runs/2025-26-season/spec.yaml`), then solve it:
 
 ```bash
 python solve.py runs/2025-26-season/spec.yaml
@@ -117,22 +117,28 @@ reviewer will see in the diff).
 
 ### Spec format
 
-A minimal spec needs `clubs`, `teams`, `divisions` and `club_constraints`:
+A minimal spec needs `venues`, `clubs`, `teams`, `divisions` and `club_constraints`:
 
 ```yaml
 name: "2025-26 Season"           # optional; shown as a subtitle on every report page
 
+venues:
+  albany-sports-hall:            # venue ID: stable, referenced from clubs (which can share one)
+    name: Albany Sports Hall
+    address: 1 Sports Hall Road, London N1 1AA
+  hackney-community-centre:
+    name: Hackney Community Centre
+    address: 2 Community Lane, London E8 2BB
+
 clubs:
   albany:                        # club ID: stable, referenced from teams/club_constraints/etc.
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Sports Hall Road, London N1 1AA
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: "75+15"     # chess time control: 75 min + 15 sec/move
   hackney:
     name: Hackney
-    home_venue_name: Hackney Community Centre
-    home_venue_address: 2 Community Lane, London E8 2BB
+    home_venue: hackney-community-centre
     home_start_time: "19:00"
     home_time_limit: "60+15"
 

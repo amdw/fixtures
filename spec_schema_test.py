@@ -41,17 +41,23 @@ is_final: true
 description: "Final schedule; refer to ECF LMS for authoritative dates."
 latest_internal_match_date: 2025-12-31
 
+venues:
+  albany-sports-hall:
+    name: Albany Sports Hall
+    address: 1 Sports Hall Road, London N1 1AA
+  hackney-community-centre:
+    name: Hackney Community Centre
+    address: 2 Community Lane, London E8 2BB
+
 clubs:
   albany:
     name: Albany
-    home_venue_name: Albany Sports Hall
-    home_venue_address: 1 Sports Hall Road, London N1 1AA
+    home_venue: albany-sports-hall
     home_start_time: "19:30"
     home_time_limit: "75+15"
   hackney:
     name: Hackney
-    home_venue_name: Hackney Community Centre
-    home_venue_address: 2 Community Lane, London E8 2BB
+    home_venue: hackney-community-centre
     home_start_time: "19:00"
     home_time_limit: "60+15"
 

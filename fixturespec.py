@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Load league fixture specifications (clubs, teams, divisions and constraints) from YAML files.
+"""Load league fixture specifications (venues, clubs, teams, divisions and constraints) from YAML files.
 
 See spec-schema.json (rendered to HTML by build_schema_docs.py) for a description
 of the expected YAML structure; README.md covers how to use it.
@@ -138,7 +138,40 @@ def _parse_date_list(value: Any, context: str) -> list[date]:
     return dates
 
 
-def _parse_clubs(data: Mapping[str, Any], path: Path) -> dict[str, fmodel.Club]:
+_VENUE_FIELD_KEYS = {"name", "address"}
+
+
+def _parse_venues(data: Mapping[str, Any], path: Path) -> dict[str, fmodel.Venue]:
+    """Parse the 'venues' section: each venue's details, keyed by venue ID. Clubs
+    refer to these IDs, so clubs sharing a venue share one entry."""
+    venues_spec = _require_mapping(data.get("venues"), f"{path}: 'venues'")
+
+    venues = {}
+    for venue_id, venue_spec in venues_spec.items():
+        context = f"{path}: venues[{venue_id!r}]"
+        _require_str(venue_id, f"{context} key")
+        if not isinstance(venue_spec, dict):
+            raise SpecError(f"{context} must be a mapping")
+        unsupported = venue_spec.keys() - _VENUE_FIELD_KEYS
+        if unsupported:
+            raise SpecError(
+                f"{context}: unsupported field(s) {sorted(unsupported)} "
+                f"(only {sorted(_VENUE_FIELD_KEYS)} are)"
+            )
+        missing = _VENUE_FIELD_KEYS - venue_spec.keys()
+        if missing:
+            raise SpecError(f"{context} missing required field(s) {sorted(missing)}")
+        venues[venue_id] = fmodel.Venue(
+            id=venue_id,
+            name=_require_str(venue_spec["name"], f"{context}.name"),
+            address=_require_str(venue_spec["address"], f"{context}.address"),
+        )
+    return venues
+
+
+def _parse_clubs(
+    data: Mapping[str, Any], venues: Mapping[str, fmodel.Venue], path: Path
+) -> dict[str, fmodel.Club]:
     clubs_spec = _require_mapping(data.get("clubs"), f"{path}: 'clubs'")
 
     clubs = {}
@@ -148,22 +181,19 @@ def _parse_clubs(data: Mapping[str, Any], path: Path) -> dict[str, fmodel.Club]:
             raise SpecError(f"{context} must be a mapping")
         required = {
             "name",
-            "home_venue_name",
-            "home_venue_address",
+            "home_venue",
             "home_start_time",
             "home_time_limit",
         }
         missing = required - club_spec.keys()
         if missing:
             raise SpecError(f"{context} missing required field(s) {sorted(missing)}")
+        venue_id = _require_str(club_spec["home_venue"], f"{context}.home_venue")
+        if venue_id not in venues:
+            raise SpecError(f"{context} references unknown venue {venue_id!r}")
         clubs[club_id] = fmodel.Club(
             name=_require_str(club_spec["name"], f"{context}.name"),
-            home_venue_name=_require_str(
-                club_spec["home_venue_name"], f"{context}.home_venue_name"
-            ),
-            home_venue_address=_require_str(
-                club_spec["home_venue_address"], f"{context}.home_venue_address"
-            ),
+            home_venue=venues[venue_id],
             home_start_time=_require_str(
                 club_spec["home_start_time"], f"{context}.home_start_time"
             ),
@@ -376,6 +406,7 @@ _TOP_LEVEL_KEYS = {
     "is_final",
     "description",
     "latest_internal_match_date",
+    "venues",
     "clubs",
     "teams",
     "divisions",
@@ -1376,15 +1407,15 @@ def spec_checksum(spec_path: str | Path) -> str:
 def load_team_ids(spec_path: str | Path) -> dict[str, tuple[str, int]]:
     """Map each team ID in a spec to its (club, index) pair.
 
-    Only needs 'clubs' and 'teams' to be valid -- unlike load_spec(), it doesn't
-    require 'divisions', 'club_constraints', etc. fmodel.Team carries a (club,
+    Only needs 'venues', 'clubs' and 'teams' to be valid -- unlike load_spec(), it
+    doesn't require 'divisions', 'club_constraints', etc. fmodel.Team carries a (club,
     index) pair but not the spec's own team ID, so this is for code (namely
     fixturesolution.py) that needs to translate between the two -- e.g. to store
     a solved fixture list by team ID rather than by (club, index).
     """
     path = Path(spec_path)
     data = _load_yaml_data(path)
-    clubs = _parse_clubs(data, path)
+    clubs = _parse_clubs(data, _parse_venues(data, path), path)
     team_shells = _parse_teams(data, clubs, path)
     return {
         team_id: (shell.club, shell.index) for team_id, shell in team_shells.items()
@@ -1403,7 +1434,7 @@ def load_spec(spec_path: str | Path) -> Spec:
             f"(only {sorted(_TOP_LEVEL_KEYS)} are)"
         )
 
-    clubs = _parse_clubs(data, path)
+    clubs = _parse_clubs(data, _parse_venues(data, path), path)
     team_shells = _parse_teams(data, clubs, path)
     divisions = _parse_divisions(data, team_shells, path)
     # Build teams in 'divisions' order: a single_round division's team order is its
