@@ -77,7 +77,9 @@ class SolveResult:
     solution file written before the text was recorded.
 
     spec_checksum, when set, is a self-describing digest ("sha256:<hex>") of the
-    spec file this schedule was solved from -- see fixturespec.spec_checksum().
+    spec file this schedule was solved from, or of a later version it has since been
+    validated against (validate.py --update-checksum) -- see
+    fixturespec.spec_checksum().
     solve() copies it straight off Parameters.spec_checksum, which
     fixturespec.load_spec() fills in; a solution file written before checksums
     were recorded loads as "". The report verifies it against the spec it's given.

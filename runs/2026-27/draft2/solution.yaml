@@ -500,7 +500,7 @@ fixtures:
 - home: metropolitan-1
   away: kings-head-1
   date: 2027-06-10
-spec_checksum: sha256:17d715ccce061cd2703a39c463e620160df28f3e2a29e3b07a8cafcc11c9668f
+spec_checksum: sha256:414939511505ceb1aaa50dda50124e1e4008ec6c25bf141622f39071eb0698b6
 stats:
   model: |-
     satisfaction model '': (model_fingerprint: 0x8d3d2adf7a308691)

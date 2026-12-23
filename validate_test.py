@@ -14,10 +14,13 @@
 
 """Test cases for fmodel.check_schedule and the validate CLI."""
 
+import contextlib
+import io
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 import fixturesolution
 import fixturespec
@@ -324,6 +327,75 @@ class TestValidateCli(unittest.TestCase):
         self.assertIn("different spec", report.checksum_note or "")
         # Reformatting doesn't change the schedule's validity.
         self.assertTrue(report.ok, report.problems)
+
+    def _run_update(self) -> int | str | None:
+        """Run the CLI with --update-checksum, returning its exit code."""
+        argv = [
+            "validate.py",
+            "--update-checksum",
+            str(self.spec_path),
+            str(self.solution_path),
+        ]
+        with (
+            mock.patch("sys.argv", argv),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(SystemExit) as cm,
+        ):
+            validate.main()
+        return cm.exception.code
+
+    def test_update_checksum_changes_only_the_checksum(self) -> None:
+        original = "# a hand-written comment\n" + self.solution_path.read_text()
+        self.solution_path.write_text(original)
+        old = fixturespec.spec_checksum(self.spec_path)
+        self.spec_path.write_text(_SPEC + "\n# a trailing comment\n")
+        new = fixturespec.spec_checksum(self.spec_path)
+
+        self.assertEqual(self._run_update(), 0)
+        self.assertEqual(
+            self.solution_path.read_text(),
+            original.replace(f"spec_checksum: {old}", f"spec_checksum: {new}"),
+        )
+        report = validate.validate(self.spec_path, self.solution_path)
+        self.assertIsNone(report.checksum_note)
+
+    def test_update_checksum_adds_a_missing_one(self) -> None:
+        checksum = fixturespec.spec_checksum(self.spec_path)
+        text = self.solution_path.read_text()
+        without = text.replace(f"spec_checksum: {checksum}\n", "")
+        self.assertNotEqual(text, without)
+        self.solution_path.write_text(without)
+
+        self.assertEqual(self._run_update(), 0)
+        result = fixturesolution.load_solution(
+            self.solution_path,
+            fixturespec.load_spec(self.spec_path).parameters.teams,
+            fixturespec.load_team_ids(self.spec_path),
+        )
+        self.assertEqual(result.spec_checksum, checksum)
+
+    def test_update_checksum_refused_when_solution_does_not_comply(self) -> None:
+        self.spec_path.write_text(_SPEC.replace("2025-09-15", "2025-09-16"))
+        before = self.solution_path.read_text()
+        self.assertEqual(self._run_update(), 1)
+        self.assertEqual(self.solution_path.read_text(), before)
+
+    def test_update_checksum_allowed_for_expected_non_compliance(self) -> None:
+        self.spec_path.write_text(_SPEC.replace("2025-09-15", "2025-09-16"))
+        with self.solution_path.open("a") as f:
+            f.write("expected_invalid_reason: kept for reference\n")
+        self.assertEqual(self._run_update(), 0)
+        report = validate.validate(self.spec_path, self.solution_path)
+        self.assertIsNone(report.checksum_note)
+
+    def test_update_checksum_refused_when_expected_non_compliance_is_stale(
+        self,
+    ) -> None:
+        with self.solution_path.open("a") as f:
+            f.write("expected_invalid_reason: no longer reproduces\n")
+        before = self.solution_path.read_text()
+        self.assertEqual(self._run_update(), 1)
+        self.assertEqual(self.solution_path.read_text(), before)
 
     def test_expected_invalid_reason_matches_when_solution_actually_invalid(
         self,

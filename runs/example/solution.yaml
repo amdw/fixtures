@@ -548,7 +548,7 @@ fixtures:
 - home: hendon-1
   away: hackney-1
   date: 2026-05-28
-spec_checksum: sha256:fc221b89fe90f1feb2ffd6daf7d95b9e0fe36f5af4d5f1550eb44894d9f36f3f
+spec_checksum: sha256:7bace29ab1dff0cc6b54a6d743232de8ddb3532cb614bf9bee7b2271db43f23b
 stats:
   model: |-
     satisfaction model '': (model_fingerprint: 0xf871d7678b7eaa1a)
